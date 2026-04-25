@@ -464,14 +464,27 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: var(--bg-primary);
   padding: 20px;
+  position: relative;
+}
+
+.auth-page::after {
+  content: 'MAIL ASSISTANT v1.0';
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 2px;
 }
 
 .auth-card {
-  background: white;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 2px;
   width: 100%;
   max-width: 400px;
   overflow: hidden;
@@ -480,24 +493,26 @@ body {
 .auth-header {
   text-align: center;
   padding: 40px 40px 24px;
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-bottom: 1px solid var(--border);
 }
 
 .auth-logo {
-  font-size: 48px;
+  font-size: 40px;
   margin-bottom: 16px;
+  text-shadow: 0 0 20px var(--accent-glow);
 }
 
 .auth-header h1 {
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .auth-header p {
   color: var(--text-secondary);
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
 .auth-form {
@@ -505,24 +520,34 @@ body {
 }
 
 .auth-form h2 {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--text-primary);
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   text-align: center;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.auth-form h2::before {
+  content: '> ';
+  color: var(--accent);
 }
 
 .auth-switch {
   text-align: center;
   margin-top: 20px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary);
+  font-family: var(--font-mono);
 }
 
 .auth-switch button {
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--accent);
+  font-family: var(--font-mono);
   font-weight: 500;
   cursor: pointer;
   margin-left: 4px;
