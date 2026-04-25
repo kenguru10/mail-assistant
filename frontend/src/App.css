@@ -307,6 +307,7 @@ body {
   background: transparent;
   color: var(--text-secondary);
   border: none;
+  border-radius: 2px;
   font-family: var(--font-mono);
   font-size: 13px;
   cursor: pointer;
@@ -349,6 +350,7 @@ body {
   justify-content: center;
   border-radius: 2px;
   font-size: 14px;
+  font-family: var(--font-mono);
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text-secondary);
