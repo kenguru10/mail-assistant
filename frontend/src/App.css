@@ -254,23 +254,28 @@ body {
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  background: var(--primary);
-  color: white;
+  background: var(--accent);
+  color: var(--bg-primary);
   border: none;
-  border-radius: var(--radius);
-  font-size: 14px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--transition);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .btn-primary:hover {
-  background: var(--primary-hover);
+  background: var(--accent-dark);
+  box-shadow: var(--glow);
 }
 
 .btn-primary:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .btn-secondary {
@@ -278,19 +283,20 @@ body {
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 14px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--transition);
 }
 
 .btn-secondary:hover {
-  background: var(--bg-primary);
-  border-color: var(--border-hover);
+  background: var(--accent-dim);
+  box-shadow: 0 0 15px var(--accent-glow);
 }
 
 .btn-ghost {
@@ -301,15 +307,14 @@ body {
   background: transparent;
   color: var(--text-secondary);
   border: none;
-  font-size: 14px;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--transition);
 }
 
 .btn-ghost:hover {
-  color: var(--text-primary);
-  background: var(--bg-primary);
+  color: var(--accent);
 }
 
 .btn-full {
@@ -318,19 +323,21 @@ body {
 }
 
 .btn-danger {
-  background: var(--danger-light);
-  color: var(--danger);
-  border: none;
+  background: transparent;
+  color: var(--error);
+  border: 1px solid var(--error);
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
   cursor: pointer;
-  font-size: 13px;
-  transition: all 0.15s;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: all var(--transition);
 }
 
 .btn-danger:hover {
-  background: var(--danger);
-  color: white;
+  background: var(--error);
+  color: var(--bg-primary);
+  box-shadow: 0 0 15px rgba(255, 51, 102, 0.3);
 }
 
 .btn-icon {
@@ -340,8 +347,18 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
   font-size: 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-icon:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* Cards */
