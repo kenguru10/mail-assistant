@@ -421,6 +421,10 @@ body {
   background: var(--bg-tertiary);
   font-family: var(--font-mono);
   transition: all var(--transition);
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  cursor: pointer;
 }
 
 .form-group input:focus,
@@ -1210,6 +1214,7 @@ body {
   display: flex;
   flex-direction: column;
   max-width: 500px;
+  min-width: 350px;
 }
 
 .preview-header {
@@ -1237,6 +1242,14 @@ body {
   flex: 1;
   padding: 24px;
   overflow-y: auto;
+}
+
+.preview-iframe {
+  width: 100%;
+  height: 500px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: #fff;
 }
 
 .email-frame {

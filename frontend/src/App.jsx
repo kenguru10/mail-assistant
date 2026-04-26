@@ -165,15 +165,57 @@ function TemplateEditor({ template, onSave, onCancel }) {
 
   const renderBlockPreview = (block) => {
     switch (block.type) {
-      case 'heading': return <h2 className="preview-heading">{block.content}</h2>;
-      case 'image': return <img src={block.src} alt="" className="preview-image" />;
+      case 'heading': return <h2 style={{ margin: '0 0 16px 0', fontSize: '24px', color: '#333' }}>{block.content}</h2>;
+      case 'image': return <img src={block.src} alt="" style={{ maxWidth: '100%', height: 'auto' }} />;
       case 'button': return (
-        <a href={block.url} className="preview-button">{block.text}</a>
+        <table border="0" cellPadding="0" cellSpacing="0">
+          <tr>
+            <td style={{ backgroundColor: '#2563eb', borderRadius: '4px' }}>
+              <a href={block.url} style={{ display: 'inline-block', padding: '12px 24px', color: '#fff', textDecoration: 'none', fontWeight: 'bold' }}>{block.text}</a>
+            </td>
+          </tr>
+        </table>
       );
-      case 'divider': return <hr className="preview-divider" />;
-      case 'footer': return <p className="preview-footer">{block.content}</p>;
-      default: return <p className="preview-text">{block.content}</p>;
+      case 'divider': return <hr style={{ border: 'none', borderTop: '1px solid #e5e7eb', margin: '20px 0' }} />;
+      case 'footer': return <p style={{ fontSize: '12px', color: '#6b7280', margin: '16px 0' }}>{block.content}</p>;
+      default: return <p style={{ fontSize: '14px', lineHeight: '1.7', color: '#374151', margin: '0 0 16px 0' }}>{block.content}</p>;
     }
+  };
+
+  const generateHtmlPreview = () => {
+    return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Preview</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: Arial, sans-serif;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+    <tr>
+      <td align="center" style="padding: 20px;">
+        <table width="600" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; max-width: 600px;">
+          <tr>
+            <td style="padding: 32px;">
+              ${blocks.map(block => {
+                switch (block.type) {
+                  case 'heading': return `<h2 style="margin: 0 0 16px 0; font-size: 24px; color: #333;">${block.content}</h2>`;
+                  case 'image': return `<img src="${block.src}" alt="" style="max-width: 100%; height: auto; display: block;">`;
+                  case 'button': return `<table border="0" cellspacing="0" cellpadding="0"><tr><td style="background-color: #2563eb; border-radius: 4px;"><a href="${block.url}" style="display: inline-block; padding: 12px 24px; color: #fff; text-decoration: none; font-weight: bold;">${block.text}</a></td></tr></table>`;
+                  case 'divider': return `<hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">`;
+                  case 'footer': return `<p style="font-size: 12px; color: #6b7280; margin: 16px 0;">${block.content}</p>`;
+                  default: return `<p style="font-size: 14px; line-height: 1.7; color: #374151; margin: 0 0 16px 0;">${block.content}</p>`;
+                }
+              }).join('')}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
   };
 
   const saveTemplate = async () => {
@@ -268,17 +310,18 @@ function TemplateEditor({ template, onSave, onCancel }) {
             <span className="preview-label">Live Preview</span>
           </div>
           <div className="preview-container">
-            <div className="email-frame">
-              {blocks.length === 0 ? (
+            {blocks.length === 0 ? (
+              <div className="email-frame">
                 <div className="preview-empty">Your email preview will appear here</div>
-              ) : (
-                blocks.map(block => (
-                  <div key={block.id} className="preview-block">
-                    {renderBlockPreview(block)}
-                  </div>
-                ))
-              )}
-            </div>
+              </div>
+            ) : (
+              <iframe
+                srcDoc={generateHtmlPreview()}
+                title="Email Preview"
+                className="preview-iframe"
+                sandbox="allow-same-origin"
+              />
+            )}
           </div>
         </div>
       </div>
@@ -533,35 +576,63 @@ function CampaignsPage() {
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
   const [templateId, setTemplateId] = useState('');
+  const [recipientType, setRecipientType] = useState('all_clients');
+  const [manualEmails, setManualEmails] = useState('');
 
   useEffect(() => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (showForm) {
+      templates.getAll().then(res => {
+        console.log('Reloading templates:', res.data);
+        setTemplateList(res.data);
+      });
+    }
+  }, [showForm]);
+
   const loadData = async () => {
     try {
       const [cRes, tRes] = await Promise.all([campaigns.getAll(), templates.getAll()]);
+      console.log('Campaigns:', cRes.data);
+      console.log('Templates:', tRes.data);
       setCampaignList(cRes.data);
       setTemplateList(tRes.data);
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error('Load error:', e);
+    }
     setLoading(false);
   };
 
   const createCampaign = async (e) => {
     e.preventDefault();
     if (!name || !subject || !templateId) return;
+    const data = {
+      name,
+      subject,
+      template_id: parseInt(templateId),
+      recipient_type: recipientType,
+      manual_emails: recipientType === 'manual' ? manualEmails : null
+    };
     try {
-      await campaigns.create({ name, subject, template_id: parseInt(templateId) });
+      await campaigns.create(data);
       setShowForm(false);
       setName('');
       setSubject('');
       setTemplateId('');
+      setRecipientType('all_clients');
+      setManualEmails('');
       loadData();
     } catch (e) { alert('Failed to create campaign'); }
   };
 
   const sendCampaign = async (id) => {
-    if (!confirm('Send this campaign to all clients?')) return;
+    const campaign = campaignList.find(c => c.id === id);
+    const msg = campaign?.recipient_type === 'manual'
+      ? 'Send this campaign to manual email addresses?'
+      : 'Send this campaign to all clients?';
+    if (!confirm(msg)) return;
     try {
       const res = await campaigns.send(id);
       alert(res.data.message || 'Sent!');
@@ -609,11 +680,36 @@ function CampaignsPage() {
             </div>
             <div className="form-group">
               <label>Template</label>
-              <select value={templateId} onChange={e => setTemplateId(e.target.value)} required>
-                <option value="">Select a template</option>
-                {templateList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <select value={templateId} onChange={e => setTemplateId(e.target.value)} required style={{ flex: 1 }}>
+                  <option value="">Select a template</option>
+                  {(!templateList || templateList.length === 0) ? (
+                    <option value="" disabled>No templates - create one first</option>
+                  ) : (
+                    templateList.map(t => <option key={t.id} value={t.id}>{t.name}</option>)
+                  )}
+                </select>
+                <button type="button" className="btn-secondary" onClick={() => setPage('templates')}>+ New</button>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Recipients</label>
+              <select value={recipientType} onChange={e => setRecipientType(e.target.value)}>
+                <option value="all_clients">All Clients</option>
+                <option value="manual">Manual Emails</option>
               </select>
             </div>
+            {recipientType === 'manual' && (
+              <div className="form-group">
+                <label>Email Addresses (comma-separated)</label>
+                <input
+                  type="text"
+                  value={manualEmails}
+                  onChange={e => setManualEmails(e.target.value)}
+                  placeholder="email1@example.com, email2@example.com"
+                />
+              </div>
+            )}
             <button type="submit" className="btn-primary">Create Campaign</button>
           </form>
         </div>
@@ -635,11 +731,10 @@ function CampaignsPage() {
                   <span className={`badge badge-${c.status}`}>{c.status}</span>
                 </div>
                 <p className="campaign-subject">{c.subject}</p>
-                {c.sent_at && (
-                  <p className="campaign-stats">
-                    Sent to {c.recipient_count} recipients on {new Date(c.sent_at).toLocaleString()}
-                  </p>
-                )}
+                <p className="campaign-stats">
+                  {c.recipient_type === 'manual' ? 'Manual emails' : 'All clients'}
+                  {c.sent_at && ` • Sent to ${c.recipient_count} on ${new Date(c.sent_at).toLocaleString()}`}
+                </p>
               </div>
               <div className="campaign-actions">
                 {c.status === 'draft' && (

@@ -5,6 +5,9 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
@@ -55,6 +58,8 @@ class Campaign(db.Model):
     subject = db.Column(db.String(200), nullable=False)
     template_id = db.Column(db.Integer, db.ForeignKey('template.id'), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    recipient_type = db.Column(db.String(20), default='all_clients')  # all_clients or manual
+    manual_emails = db.Column(db.Text, nullable=True)  # comma-separated emails
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
     sent_at = db.Column(db.DateTime, nullable=True)
     recipient_count = db.Column(db.Integer, default=0)
@@ -214,6 +219,7 @@ def get_campaigns():
         'name': c.name,
         'subject': c.subject,
         'template_id': c.template_id,
+        'recipient_type': c.recipient_type,
         'sent_at': c.sent_at.isoformat() if c.sent_at else None,
         'recipient_count': c.recipient_count,
         'status': c.status
@@ -228,6 +234,8 @@ def create_campaign():
         name=data['name'],
         subject=data['subject'],
         template_id=data['template_id'],
+        recipient_type=data.get('recipient_type', 'all_clients'),
+        manual_emails=data.get('manual_emails', None),
         user_id=current_user.id
     )
     db.session.add(campaign)
@@ -246,9 +254,21 @@ def send_campaign(id):
     if not template:
         return jsonify({'error': 'Template not found'}), 404
 
-    clients = Client.query.filter_by(user_id=current_user.id).all()
-    if not clients:
-        return jsonify({'error': 'No clients to send to'}), 400
+    # Get clients based on recipient type
+    if campaign.recipient_type == 'manual' and campaign.manual_emails:
+        # Create fake client objects from manual emails
+        manual_email_list = [e.strip() for e in campaign.manual_emails.split(',') if e.strip()]
+        if not manual_email_list:
+            return jsonify({'error': 'No manual emails provided'}), 400
+        # Create a simple class to hold email addresses
+        class FakeClient:
+            def __init__(self, email):
+                self.email = email
+        clients = [FakeClient(email) for email in manual_email_list]
+    else:
+        clients = Client.query.filter_by(user_id=current_user.id).all()
+        if not clients:
+            return jsonify({'error': 'No clients to send to'}), 400
 
     # Get SMTP settings from database
     db_settings = Settings.query.filter_by(user_id=current_user.id).first()
@@ -281,8 +301,8 @@ def send_campaign(id):
             msg['From'] = f"{smtp_from_name} <{smtp_from_email}>"
             msg['To'] = client.email
 
-            text_part = MIMEText("This email requires an HTML viewer.", 'plain')
-            html_part = MIMEText(content, 'html')
+            text_part = MIMEText("This email requires an HTML viewer.", 'plain', 'utf-8')
+            html_part = MIMEText(content, 'html', 'utf-8')
 
             msg.attach(text_part)
             msg.attach(html_part)
@@ -356,26 +376,47 @@ def generate_content():
     data = request.json
     prompt = data.get('prompt', '')
 
-    # Check if local LLM is available (Ollama default port 11434)
     ollama_url = os.environ.get('OLLAMA_URL', 'http://localhost:11434')
+    ollama_model = os.environ.get('OLLAMA_MODEL', 'llama2')
+    ollama_api_key = os.environ.get('OLLAMA_API_KEY', '')
 
     try:
         import requests
         response = requests.post(
-            f'{ollama_url}/api/generate',
+            f'{ollama_url}/v1/chat/completions',
             json={
-                'model': os.environ.get('OLLAMA_MODEL', 'llama2'),
-                'prompt': f"Generate a professional marketing email content for: {prompt}. Keep it concise, engaging, and include a call to action.",
-                'stream': False
+                'model': ollama_model,
+                'messages': [
+                    {'role': 'system', 'content': 'You are a professional email marketing assistant.'},
+                    {'role': 'user', 'content': f'Generate a professional marketing email in RAW HTML only (no JSON, no code blocks, just HTML). For: {prompt}. Keep it concise, engaging, include inline CSS styles, and add a call to action. Output ONLY the HTML, no explanations or markdown.'}
+                ]
+            },
+            headers={
+                'Authorization': f'Bearer {ollama_api_key}',
+                'Content-Type': 'application/json'
             },
             timeout=60
         )
 
         if response.status_code == 200:
             result = response.json()
-            return jsonify({'content': result.get('response', '')})
+            content = result['choices'][0]['message']['content']
+
+            # Handle JSON block format from some models (e.g., Qwen)
+            import json as json_module
+            try:
+                parsed = json_module.loads(content)
+                if isinstance(parsed, list):
+                    # Extract content from block format
+                    content = ''.join(block.get('content', '') for block in parsed if block.get('content'))
+                elif isinstance(parsed, dict):
+                    content = parsed.get('content', content)
+            except (json_module.JSONDecodeError, TypeError):
+                pass  # Already raw HTML/text
+
+            return jsonify({'content': content})
         else:
-            return jsonify({'error': 'LLM request failed'}), 500
+            return jsonify({'error': f'LLM request failed: {response.text}'}), 500
 
     except Exception as e:
         return jsonify({'error': f'LLM unavailable: {str(e)}'}), 500
